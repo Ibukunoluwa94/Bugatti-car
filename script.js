@@ -1,37 +1,41 @@
+/* ---------------------------------------
+   INTERSECTION OBSERVER 
+---------------------------------------- */
 
+const observerOptions = { threshold: 0.2 };
 
-const observerOptions = {
-    threshold: 0.2
-};
-
-const observer = new IntersectionObserver((entries) => {
+const observer = new IntersectionObserver((entries, observerSelf) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
             entry.target.classList.add("in-view");
+            observerSelf.unobserve(entry.target); // prevent repeat
         }
     });
 }, observerOptions);
 
-// Observe fade-up elements
+// Observe fade-up animations
 document.querySelectorAll(".fade-up").forEach(el => observer.observe(el));
 
-// Observe feature images (parallax lift)
+
 document.querySelectorAll(".feature .image img").forEach(img => observer.observe(img));
 
 
-
+/* ---------------------------------------
+   SMOOTH SCROLL (navbar links)
+---------------------------------------- */
 
 document.querySelectorAll("a[href^='#']").forEach(link => {
     link.addEventListener("click", (e) => {
         const targetId = link.getAttribute("href");
 
-        if (targetId.length > 1) {
+        if (targetId && targetId.length > 1) {
             e.preventDefault();
             const target = document.querySelector(targetId);
+
             if (target) {
-                window.scrollTo({
-                    top: target.offsetTop - 60,
-                    behavior: "smooth"
+                target.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
                 });
             }
         }
@@ -39,17 +43,23 @@ document.querySelectorAll("a[href^='#']").forEach(link => {
 });
 
 
-
-
+/* ---------------------------------------
+   HERO IMAGE INITIAL ANIMATION
+---------------------------------------- */
 
 window.addEventListener("load", () => {
     const heroImg = document.querySelector(".hero-img");
     if (heroImg) {
-        heroImg.style.transform = "scale(1.03)";
+        heroImg.classList.add("hero-loaded");
     }
 });
 
 
+
+
+/* ---------------------------------------
+   GALLERY TRACK DRAG 
+---------------------------------------- */
 
 const galleryTrack = document.querySelector(".gallery-track");
 
@@ -58,34 +68,40 @@ if (galleryTrack) {
     let startX;
     let scrollLeft;
 
-    galleryTrack.addEventListener("mousedown", (e) => {
+    const startDrag = (x) => {
         isDown = true;
         galleryTrack.classList.add("dragging");
-        startX = e.pageX - galleryTrack.offsetLeft;
+        startX = x - galleryTrack.offsetLeft;
         scrollLeft = galleryTrack.scrollLeft;
-    });
+    };
 
-    galleryTrack.addEventListener("mouseleave", () => {
-        isDown = false;
-        galleryTrack.classList.remove("dragging");
-    });
-
-    galleryTrack.addEventListener("mouseup", () => {
-        isDown = false;
-        galleryTrack.classList.remove("dragging");
-    });
-
-    galleryTrack.addEventListener("mousemove", (e) => {
+    const moveDrag = (x) => {
         if (!isDown) return;
-        e.preventDefault();
-        const x = e.pageX - galleryTrack.offsetLeft;
-        const walk = (x - startX) * 1.2; 
+        const walk = (x - startX) * 1.3;
         galleryTrack.scrollLeft = scrollLeft - walk;
-    });
+    };
+
+    const stopDrag = () => {
+        isDown = false;
+        galleryTrack.classList.remove("dragging");
+    };
+
+    // Mouse events
+    galleryTrack.addEventListener("mousedown", (e) => startDrag(e.pageX));
+    galleryTrack.addEventListener("mousemove", (e) => moveDrag(e.pageX));
+    galleryTrack.addEventListener("mouseup", stopDrag);
+    galleryTrack.addEventListener("mouseleave", stopDrag);
+
+    // Touch events
+    galleryTrack.addEventListener("touchstart", (e) => startDrag(e.touches[0].pageX));
+    galleryTrack.addEventListener("touchmove", (e) => moveDrag(e.touches[0].pageX));
+    galleryTrack.addEventListener("touchend", stopDrag);
 }
 
 
-
+/* ---------------------------------------
+   NAVBAR HIDE ON SCROLL
+---------------------------------------- */
 
 let lastScrollY = window.scrollY;
 const navbar = document.querySelector(".navbar");
@@ -93,11 +109,13 @@ const navbar = document.querySelector(".navbar");
 window.addEventListener("scroll", () => {
     if (!navbar) return;
 
-    if (window.scrollY > lastScrollY + 10) {
-        navbar.style.transform = "translateY(-80px)";
+    const currentY = window.scrollY;
+
+    if (currentY > lastScrollY && currentY > 80) {
+        navbar.style.transform = "translateY(-90px)"; // hide
     } else {
-        navbar.style.transform = "translateY(0)";
+        navbar.style.transform = "translateY(0)"; // show
     }
 
-    lastScrollY = window.scrollY;
+    lastScrollY = currentY;
 });
